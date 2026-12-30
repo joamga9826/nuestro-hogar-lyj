@@ -35,6 +35,7 @@ const items=CLOUD_FOLDERS.map(([k,name])=>d[k]?'<div class="summaryline"><span>'
 return '<div class="card"><p class="muted" style="font-size:12px">'+root+'</p>'+items+'<div class="cloud-actions"><button class="btn secondary" data-cloud-open>Configurar carpeta y sincronización</button></div><p class="cloud-note">Los permisos los controla Google Drive. Comparte la carpeta mediante Drive solo con las cuentas que corresponda.</p></div>'
 }
 async function googleRequest(url,opts={},tokenOverride=''){
+if(!tokenOverride&&(profileGateOpen||deviceLocked))throw Error('Termina el ingreso antes de acceder a Google Drive o Sheets.');
 const token=tokenOverride||(cloudConnected()?cloudSession.token:'');
 if(!token)throw Error('Conecta tu cuenta de Google primero.');
 let res;
@@ -102,7 +103,6 @@ function signInGoogle(change=false,fromHeader=false,requestedProfile=activeProfi
     if(!Number.isFinite(expires)||expires<=Date.now())throw Error('Google devolvió una autorización vencida. Intenta otra vez.');
     authSequence++;
     cloudSession={token:response.access_token,email,expires};
-    rememberCloud({accountEmail:email});
     profileAuthSucceeded(requestedProfile,email);
     autoIssue='';autoRetryAt=0;
     cloudEnd(cloudPrefs.sheetId?'Google conectado. Se reanudará la copia automática.':'Google conectado. Pulsa Preparar respaldo automático.');
