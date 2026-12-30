@@ -23,7 +23,7 @@ function renderProfileGate(){
  gate.hidden=!profileGateOpen;
  document.body.classList.toggle('profile-locked',profileGateOpen);
  for(const id of ['app-header','app-shell','mobile-nav']){const el=document.getElementById(id);if(el)el.inert=profileGateOpen}
- document.getElementById('active-profile-button').textContent=activeProfile?'LyJ':'Perfil';
+ document.getElementById('active-profile-button').textContent='Cerrar sesión';
  for(const id of Object.keys(PROFILE_NAMES)){
   const button=document.getElementById('profile-'+id);
   button.disabled=cloudBusy||!!pendingProfileEntry;
@@ -89,9 +89,9 @@ function profileAuthSucceeded(id,email){
  }
 }
 function switchHouseholdProfile(){
- if(profileGateOpen||deviceLocked||cloudBusy||dialog.open){notify('Termina la operación actual antes de cambiar de perfil.');return}
+ if(profileGateOpen||deviceLocked||cloudBusy||dialog.open){notify('Espera a que termine la operación actual para cerrar sesión.');return}
  cloudSession=null;cloudPickerKey='';authSequence++;activeProfile='';pendingProfile='';pendingProfileEntry=null;profileStatus='';profileOfflineMode=false;profileGateOpen=true;
- renderProfileGate();updateCloudHeader();document.getElementById('profile-J').focus();
+ page='home';render();renderProfileGate();updateCloudHeader();window.scrollTo(0,0);document.getElementById('profile-J').focus();
 }
 function bootProfiles(){
  document.getElementById('profile-J').addEventListener('click',()=>chooseProfile('J'));
