@@ -1,22 +1,24 @@
-# Nuestro Hogar LyJ — V0.4
-PWA de gestión de vivienda con paleta rosa empolvado. Mantiene la clave de almacenamiento local y admite los respaldos V0.1–V0.3: la actualización conserva proyectos, pagos, ahorros y documentos; agrega campos opcionales de soportes y carpetas.
+# Nuestro Hogar LyJ — V0.5
+PWA de vivienda en rosa empolvado. Conserva la clave de almacenamiento local de V0.1–V0.4 y los respaldos existentes. Los módulos nuevos aparecen en el menú lateral o en Más en pantallas pequeñas. No es necesario reinstalar ni importar nuevamente si ya hay datos locales.
 
-## Privacidad
-El código público no contiene datos financieros, documentos, correos, ubicaciones privadas ni credenciales. El identificador público de OAuth es el mismo cliente de Google del proyecto previo, cuyo origen autorizado es el dominio GitHub Pages. El acceso se solicita al usuario mediante Google Identity Services, con el alcance limitado drive.file y email para identificar la cuenta. El token se conserva únicamente en memoria durante la sesión. No se amplían permisos ni se publican archivos. Los datos locales permanecen en el navegador incluso después de desconectar Google; protege tus dispositivos y exporta respaldos.
+## Módulos
+- Proyecciones: saldo real, aportes desde el siguiente mes completo, costos pendientes y escenarios de uso del ahorro. No presupone aprobación de subsidios ni crédito. No duplica automáticamente gastos o retiros.
+- Futuro hogar: presupuesto y lista independiente de amoblamiento; visitas, avance observado y enlaces de fotos; lista de recepción editable.
+- Recordatorios: vencimientos próximos, tareas propias y exportación ICS con alarma un día antes (requiere importación al calendario compatible y permisos de alertas; no hay avisos garantizados con la PWA cerrada).
+- Documentos y soportes: enlaces privados de Drive y cargas PDF/JPEG/PNG/WebP de hasta 5 MB cuando Google y la carpeta correspondiente están configurados. Guardar el formulario asocia el archivo; eliminar el enlace no borra el archivo.
+- Seguridad: PIN local derivado con PBKDF2, bloqueo al iniciar y después de 5 minutos de inactividad, máscara visual de valores. El PIN no cifra el almacenamiento ni se incluye en respaldos. Mantén el bloqueo de pantalla de Android y una copia JSON privada. Olvidar el PIN puede exigir borrar los datos locales y restaurar el respaldo.
 
-## Soportes de pago
-En Pagos → Registrar/Ver, agrega enlaces privados de Google Drive o Documentos. Con una cuenta conectada y una carpeta de comprobantes configurada, adjunta PDF o imágenes JPEG, PNG o WebP de máximo 5 MB. Se permite más de un soporte por cuota. Guarda la cuota para asociar el enlace al registro; quitar el enlace no elimina el archivo de Drive.
+## Copia automática
+1. Abre Nube y conecta con Google.
+2. Pulsa Preparar respaldo automático. Se crea una hoja privada independiente de otras aplicaciones, si aún no hay hoja vinculada, y la carpeta de Drive con subcarpetas de comprobantes, contratos, subsidios, crédito, entrega, construcción y amoblamiento. No se cambia ningún permiso de acceso. Si una parte falla, vuelve a completar la estructura desde Nube.
+3. La opción Sincronizar cambios automáticamente está activada por defecto para una hoja vinculada. Cada guardado ocurre primero en la tablet, luego la app intenta respaldarlo después de una pausa breve. Comprueba también la hoja cada 45 segundos, al volver al primer plano y al recuperar conectividad. No sincroniza durante edición, bloqueo de PIN o cuando no hay una sesión Google válida. Permite subir/recibir manualmente desde Nube.
+4. Google concede tokens temporales en memoria. Al vencer, cerrar o recargar la app puede ser necesario reconectar Google. No promete copia en segundo plano con la PWA cerrada. Si está sin internet, los cambios locales esperan; no borres almacenamiento ni desinstales sin exportar una copia.
+5. El historial de Sheets es de anexado, con revisión padre y verificación de conflicto. No hay fusión ni bloqueo transaccional entre dispositivos. Si se detecta un conflicto no sobreescribe el estado local: exporta copia y revisa Nube antes de recibir/subir. Cada revisión se limita a 45.000 caracteres por el límite de celda de Sheets; conserva respaldos JSON si el historial o los registros crecen demasiado.
+6. Para vincular una hoja existente, usa el enlace/ID o Picker con una clave de navegador restringida y autorizada si se necesita. La clave se conserva solo durante la sesión. El alcance OAuth es drive.file y correo identificador de la cuenta, sin secretos, tokens ni credenciales en el código.
+7. Si Google rechaza el acceso comprueba el origen autorizado, las API de Drive y Sheets y la pantalla de consentimiento. La integración fue probada con una API simulada; se requiere autorización real en la tablet para verificarla.
 
-## Conexión piloto a Google
-1. En Nube, conecta con la cuenta de Google. Si Google rechaza el acceso, comprueba que el cliente existente tenga habilitadas Google Sheets API, Drive API y el origen GitHub Pages, y que la cuenta esté autorizada en la pantalla de consentimiento.
-2. Importa o configura tus datos y elige Crear hoja privada. Se crea una hoja Google Sheets con historial de revisiones y se guarda el estado actual. La hoja se mantiene independiente de la hoja de Nuestras Finanzas LyJ.
-3. En Nube, crea la estructura privada de Drive. Se crea una carpeta raíz y subcarpetas de comprobantes, documentos, subsidios, crédito y entrega. Si se interrumpe la creación, repite la acción para completar las subcarpetas restantes.
-4. Abre la hoja y la carpeta en Google y compártelas manualmente solo con la otra cuenta de la pareja, con permisos de edición si corresponde.
-5. Desde el segundo celular, abre la misma app, conecta Google y vincula la hoja por enlace/ID o Google Picker. Si el alcance drive.file no autoriza la hoja por ID, selecciona la hoja con Picker y una clave de navegador restringida y autorizada. La clave no se publica ni se guarda en el estado compartido.
-6. Recibe los cambios. En cada dispositivo usa Subir cambios para guardar una revisión y Recibir cambios para cargar la última revisión. Los cambios locales no se suben automáticamente.
-7. Si el segundo usuario necesita autorizar la carpeta de comprobantes, puede elegirla con Picker después de compartirla desde Drive.
+## Actualizaciones
+El service worker busca actualizaciones al iniciar y al volver al primer plano. Aplica una nueva versión cuando se termina una edición u operación, sin borrar el almacenamiento local. Si la versión anterior estaba abierta al publicar V0.5, ciérrala y vuelve a abrirla con internet. No elimines los datos de Chrome.
 
-El historial es de solo anexado por la aplicación, con una revisión padre y una comprobación de conflicto antes y después de cada subida. Los cambios concurrentes se bloquean o se detectan; no hay fusión automática de versiones, ni bloqueo transaccional entre dispositivos. Si hay conflicto, conserva un respaldo local y revisa las revisiones antes de volver a sincronizar. No edites manualmente la tabla Historial, salvo resolución deliberada de una incidencia. El tamaño máximo habitual de una revisión en este piloto se limita a 45.000 caracteres.
-
-## Publicación
-Cargar los archivos en la raíz de un repositorio público sin ningún respaldo JSON privado. La PWA usa GitHub Pages y un service worker de recursos estáticos. Requiere HTTPS para instalar y usar las API de Google.
+## Publicación y privacidad
+Publicar únicamente los archivos de esta carpeta en la raíz del repositorio de la PWA. No subir ningún respaldo JSON privado, soporte, documento, ID de hoja ni datos reales. Los archivos de Drive quedan protegidos por los permisos de Google. HTTPS es necesario para el funcionamiento de OAuth, instalación y Web Crypto.
