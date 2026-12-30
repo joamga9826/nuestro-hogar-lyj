@@ -1,12 +1,12 @@
-# Nuestro Hogar LyJ — V0.9
-PWA de vivienda en rosa empolvado. Conserva la clave de almacenamiento local de V0.1–V0.8 y los respaldos existentes. Los módulos nuevos aparecen en el menú lateral o en Más en pantallas pequeñas. No es necesario reinstalar ni importar nuevamente si ya hay datos locales.
+# Nuestro Hogar LyJ — V0.10
+PWA de vivienda en rosa empolvado. Conserva la clave de almacenamiento local de V0.1–V0.9 y los respaldos existentes. Los módulos nuevos aparecen en el menú lateral o en Más en pantallas pequeñas. No es necesario reinstalar ni importar nuevamente si ya hay datos locales.
 
 ## Módulos
 - Proyecciones: saldo real, aportes desde el siguiente mes completo, costos pendientes y escenarios de uso del ahorro. No presupone aprobación de subsidios ni crédito. No duplica automáticamente gastos o retiros.
 - Futuro hogar: presupuesto y lista independiente de amoblamiento; visitas, avance observado y enlaces de fotos; lista de recepción editable.
 - Recordatorios: vencimientos próximos, tareas propias y exportación ICS con alarma un día antes (requiere importación al calendario compatible y permisos de alertas; no hay avisos garantizados con la PWA cerrada).
 - Documentos y soportes: enlaces privados de Drive y cargas PDF/JPEG/PNG/WebP de hasta 5 MB cuando Google y la carpeta correspondiente están configurados. Guardar el formulario asocia el archivo; eliminar el enlace no borra el archivo.
-- Seguridad: PIN local derivado con PBKDF2, PIN después de seleccionar el perfil y bloqueo tras 5 minutos de inactividad, máscara visual de valores. El PIN no cifra el almacenamiento ni se incluye en respaldos. Mantén el bloqueo de pantalla de Android y una copia JSON privada. Olvidar el PIN puede exigir borrar los datos locales y restaurar el respaldo.
+- Seguridad: PIN local derivado con PBKDF2, PIN después de seleccionar el perfil, verificación automática al completar la longitud y bloqueo tras 5 minutos de inactividad, máscara visual de valores. En el primer ingreso con un PIN antiguo se usa la longitud automática de 6 dígitos; el botón Desbloquear sigue disponible para otras longitudes. Tras verificar correctamente un PIN, se recuerda solo su longitud junto a la verificación derivada local. Cada intento incorrecto automático o manual cuenta para el mismo bloqueo temporal. El PIN no cifra el almacenamiento ni se incluye en respaldos. Mantén el bloqueo de pantalla de Android y una copia JSON privada. Olvidar el PIN puede exigir borrar los datos locales y restaurar el respaldo.
 
 ## Copia automática
 1. Selecciona el perfil único Leidy y Joam. El toque solicita la autorización de Google; después se solicita el PIN local ya configurado antes de mostrar los datos o sincronizar. Si no hay internet o eliges usar sin sincronizar, también se requiere el PIN existente. Se conserva la cuenta original del perfil J de V0.7 y se retira el perfil L de la bienvenida; no se elimina ninguna hoja, registro ni archivo de Drive.
@@ -18,7 +18,7 @@ PWA de vivienda en rosa empolvado. Conserva la clave de almacenamiento local de 
 7. Si Google rechaza el acceso comprueba el origen autorizado, las API de Drive y Sheets y la pantalla de consentimiento. La integración fue probada con una API simulada; se requiere autorización real en la tablet para verificarla.
 
 ## Actualizaciones
-El service worker busca actualizaciones al iniciar y al volver al primer plano. Aplica una nueva versión cuando se termina una edición u operación, sin borrar el almacenamiento local. Si la versión anterior estaba abierta al publicar V0.9, ciérrala y vuelve a abrirla con internet. No elimines los datos de Chrome.
+El service worker busca actualizaciones al iniciar y al volver al primer plano. Aplica una nueva versión cuando se termina una edición u operación, sin borrar el almacenamiento local. Si la versión anterior estaba abierta al publicar V0.10, ciérrala y vuelve a abrirla con internet. No elimines los datos de Chrome.
 
 ## Publicación y privacidad
 Publicar únicamente los archivos de esta carpeta en la raíz del repositorio de la PWA. No subir ningún respaldo JSON privado, soporte, documento, ID de hoja ni datos reales. Los archivos de Drive quedan protegidos por los permisos de Google. HTTPS es necesario para el funcionamiento de OAuth, instalación y Web Crypto.
