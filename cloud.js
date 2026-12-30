@@ -17,14 +17,14 @@ function rememberCloud(p){cloudPrefs={...cloudPrefs,...p};try{localStorage.setIt
 function cloudConnected(){return !!(cloudSession&&cloudSession.token&&Date.now()<cloudSession.expires)}
 function updateCloudHeader(){
  const el=document.getElementById('cloud-head-text');if(!el)return;
- const connected=cloudConnected(),quick=!connected&&!!cloudPrefs.accountEmail;
+ const connected=cloudConnected(),quick=!connected&&!!currentAccountHint();
  el.textContent=cloudBusy?'Nube …':quick?'Reconectar':cloudPrefs.sheetId?(connected?(autoIssue?'Nube !':syncDirty?'Nube ↑':'Nube ✓'):'Conectar'):'Nube';
  const button=el.closest('button');button.classList.toggle('connected',connected);
  button.setAttribute('aria-label',quick?'Reconectar Google con la cuenta recordada':'Conexión privada con Google');
  button.title=quick?'Continuar con la cuenta recordada':'Abrir opciones de Google';
  const status=document.getElementById('sync-indicator');if(status)status.textContent=cloudBusy?'Sincronizando':autoIssue?'Revisar nube':cloudPrefs.sheetId?(connected?(syncDirty?'Cambios pendientes':cloudPrefs.lastSync?'Copia al día':'Hoja vinculada'):'Copia pendiente de conexión'):'Local';
 }
-function cloudHeaderAction(){if(!cloudBusy&&!cloudConnected()&&cloudPrefs.accountEmail)signInGoogle(false,true);else showCloud()}
+function cloudHeaderAction(){if(!cloudBusy&&!cloudConnected()&&currentAccountHint())signInGoogle(false,true);else showCloud()}
 
 function driveURL(id){return 'https://drive.google.com/drive/folders/'+encodeURIComponent(id)}
 function sheetURL(id){return 'https://docs.google.com/spreadsheets/d/'+encodeURIComponent(id)+'/edit'}
@@ -50,38 +50,39 @@ return await res.json();
 }
 const jsonRequest=(method,value)=>({method,headers:{'Content-Type':'application/json;charset=utf-8'},body:JSON.stringify(value)});
 function cloudAccountUI(){
- const remembered=cloudPrefs.accountEmail,connected=cloudConnected();
- if(connected)return '<p><b>'+esc(cloudSession.email)+'</b></p><p class="cloud-note">Cuenta recordada en esta tablet. No se guardan contraseñas ni tokens de acceso.</p><div class="cloud-actions"><button class="btn secondary" data-cloud-cmd="signout">Desconectar Google</button><button class="btn secondary" data-cloud-cmd="change-account">Cambiar cuenta</button><button class="btn plain" data-cloud-cmd="forget-account">Olvidar cuenta</button></div>';
- if(remembered)return '<p class="muted">Cuenta recordada: <b>'+esc(remembered)+'</b></p><div class="cloud-actions"><button class="btn" data-cloud-cmd="signin">Continuar con Google</button><button class="btn secondary" data-cloud-cmd="change-account">Cambiar cuenta</button><button class="btn plain" data-cloud-cmd="forget-account">Olvidar cuenta</button></div><p class="cloud-note">La próxima vez, pulsa Reconectar en el encabezado. Google puede volver a solicitar permisos si vence la autorización o cambia la cuenta.</p>';
- return '<p class="muted">Conecta tu cuenta una vez. Recordaremos el correo en esta tablet para que después puedas reconectar con un solo toque.</p><button class="btn" data-cloud-cmd="signin">Conectar con Google</button>';
+ const remembered=currentAccountHint(),connected=cloudConnected();
+ if(connected)return '<p><b>'+esc(cloudSession.email)+'</b></p><p class="cloud-note">Cuenta recordada para este perfil. No se guardan contraseñas ni tokens de acceso.</p><div class="cloud-actions"><button class="btn secondary" data-cloud-cmd="signout">Desconectar Google</button><button class="btn secondary" data-cloud-cmd="change-account">Cambiar cuenta</button><button class="btn plain" data-cloud-cmd="forget-account">Olvidar cuenta</button></div>';
+ if(remembered)return '<p class="muted">Cuenta recordada: <b>'+esc(remembered)+'</b></p><div class="cloud-actions"><button class="btn" data-cloud-cmd="signin">Continuar con Google</button><button class="btn secondary" data-cloud-cmd="change-account">Cambiar cuenta</button><button class="btn plain" data-cloud-cmd="forget-account">Olvidar cuenta</button></div><p class="cloud-note">Al volver a entrar por tu perfil se intentará la conexión. Google puede volver a solicitar permisos si vence la autorización o cambia la cuenta.</p>';
+ return '<p class="muted">Conecta tu cuenta de Google para asociarla a este perfil y sincronizar.</p><button class="btn" data-cloud-cmd="signin">Conectar con Google</button>';
 }
 
 function showCloud(){
 const sheet=cloudPrefs.sheetId?'<p>Hoja seleccionada: '+externalLink(sheetURL(cloudPrefs.sheetId),'Abrir hoja privada','cloud-link')+'</p><p class="cloud-note">'+(cloudPrefs.revision?'Hay una revisión de nube vinculada a este dispositivo.':'Primero recibe los datos de la hoja o crea una nueva.')+'</p>':'<p class="muted">No hay una hoja privada seleccionada.</p>';
 const root=state.drive?.root?externalLink(driveURL(state.drive.root),'Abrir carpeta principal','cloud-link'):'No hay carpeta principal.';
 const receipts=state.drive?.receipts?externalLink(driveURL(state.drive.receipts),'Abrir comprobantes','cloud-link'):'No hay carpeta de comprobantes.';
-dialog.innerHTML='<div class="modal" id="cloud-panel"><header><h3>Conexión privada</h3><button type="button" class="close" data-close aria-label="Cerrar">×</button></header><div class="cloud-card"><h3>Cuenta de Google</h3>'+cloudAccountUI()+'</div><div class="cloud-card"><h3>Datos compartidos en Sheets</h3>'+sheet+'<div class="cloud-actions"><button class="btn" data-cloud-cmd="create-sheet">Crear hoja privada</button><button class="btn secondary" data-cloud-cmd="pick-sheet">Elegir hoja en Drive</button></div><div style="margin-top:12px"><label for="cloud-sheet-link">Enlace o ID de hoja existente</label><input id="cloud-sheet-link" placeholder="https://docs.google.com/spreadsheets/d/…" value="'+esc(cloudPrefs.sheetId)+'"><div class="cloud-actions"><button class="btn secondary" data-cloud-cmd="use-sheet">Vincular hoja</button></div></div><div class="cloud-actions"><button class="btn" data-cloud-cmd="upload">Subir cambios</button><button class="btn secondary" data-cloud-cmd="download">Recibir cambios</button></div><div style="margin-top:12px"><label><input type="checkbox" id="auto-sync-toggle" '+(cloudPrefs.auto?'checked':'')+'> Sincronizar cambios automáticamente</label><p class="cloud-note">'+esc(autoStatusText())+'</p></div><div class="cloud-actions"><button class="btn" data-cloud-cmd="setup-auto">Preparar respaldo automático</button></div><p class="cloud-note">La copia funciona con la app abierta, conexión a internet, cuenta autorizada y hoja vinculada. Si la sesión vence, pulsa Reconectar; la cuenta recordada evita elegirla nuevamente cuando Google lo permite. Los cambios se guardan primero en la tablet; no se reemplazan automáticamente si existe un conflicto.</p></div><div class="cloud-card"><h3>Carpetas y soportes de Drive</h3><p>'+root+'</p><p>'+receipts+'</p><div class="cloud-actions"><button class="btn" data-cloud-cmd="folders">Crear estructura privada</button><button class="btn secondary" data-cloud-cmd="pick-folder">Elegir carpeta de comprobantes</button></div><p class="cloud-note">Comparte la hoja y la carpeta con la otra cuenta directamente en Google. La app no hace públicas las carpetas ni amplía permisos automáticamente.</p></div><div class="cloud-card"><h3>Google Picker (opcional)</h3><label for="cloud-picker-key">Clave de API restringida para Picker</label><input id="cloud-picker-key" type="password" autocomplete="off" value="'+esc(cloudPickerKey)+'" placeholder="Solo para seleccionar archivos existentes"><p class="cloud-note">Usa tu clave de navegador ya configurada para Google Picker si es necesario. Se mantiene únicamente durante esta sesión. No compartas contraseñas ni claves secretas por chat.</p></div><p class="note" id="cloud-status">'+esc(cloudMessage||'Los registros siguen guardados en este dispositivo. Desconectar Google no borra los datos locales.')+'</p></div>';
+dialog.innerHTML='<div class="modal" id="cloud-panel"><header><h3>Conexión privada</h3><button type="button" class="close" data-close aria-label="Cerrar">×</button></header><div class="cloud-card"><h3>Cuenta de Google</h3>'+cloudAccountUI()+'</div><div class="cloud-card"><h3>Datos compartidos en Sheets</h3>'+sheet+'<div class="cloud-actions"><button class="btn" data-cloud-cmd="create-sheet">Crear hoja privada</button><button class="btn secondary" data-cloud-cmd="pick-sheet">Elegir hoja en Drive</button></div><div style="margin-top:12px"><label for="cloud-sheet-link">Enlace o ID de hoja existente</label><input id="cloud-sheet-link" placeholder="https://docs.google.com/spreadsheets/d/…" value="'+esc(cloudPrefs.sheetId)+'"><div class="cloud-actions"><button class="btn secondary" data-cloud-cmd="use-sheet">Vincular hoja</button></div></div><div class="cloud-actions"><button class="btn" data-cloud-cmd="upload">Subir cambios</button><button class="btn secondary" data-cloud-cmd="download">Recibir cambios</button></div><div style="margin-top:12px"><label><input type="checkbox" id="auto-sync-toggle" '+(cloudPrefs.auto?'checked':'')+'> Sincronizar cambios automáticamente</label><p class="cloud-note">'+esc(autoStatusText())+'</p></div><div class="cloud-actions"><button class="btn" data-cloud-cmd="setup-auto">Preparar respaldo automático</button></div><p class="cloud-note">La copia funciona con la app abierta, conexión a internet, cuenta autorizada y hoja vinculada. Si la sesión vence, pulsa Reconectar; al abrir de nuevo, usa tu perfil para entrar y conectar en el mismo paso. Los cambios se guardan primero en la tablet; no se reemplazan automáticamente si existe un conflicto.</p></div><div class="cloud-card"><h3>Carpetas y soportes de Drive</h3><p>'+root+'</p><p>'+receipts+'</p><div class="cloud-actions"><button class="btn" data-cloud-cmd="folders">Crear estructura privada</button><button class="btn secondary" data-cloud-cmd="pick-folder">Elegir carpeta de comprobantes</button></div><p class="cloud-note">Comparte la hoja y la carpeta con la otra cuenta directamente en Google. La app no hace públicas las carpetas ni amplía permisos automáticamente.</p></div><div class="cloud-card"><h3>Google Picker (opcional)</h3><label for="cloud-picker-key">Clave de API restringida para Picker</label><input id="cloud-picker-key" type="password" autocomplete="off" value="'+esc(cloudPickerKey)+'" placeholder="Solo para seleccionar archivos existentes"><p class="cloud-note">Usa tu clave de navegador ya configurada para Google Picker si es necesario. Se mantiene únicamente durante esta sesión. No compartas contraseñas ni claves secretas por chat.</p></div><p class="note" id="cloud-status">'+esc(cloudMessage||'Los registros siguen guardados en este dispositivo. Desconectar Google no borra los datos locales.')+'</p></div>';
 if(!dialog.open)dialog.showModal();
 dialog.querySelectorAll('[data-cloud-cmd]').forEach(b=>{if(cloudBusy)b.disabled=true});const t=dialog.querySelector('#auto-sync-toggle');t.onchange=()=>{rememberCloud({auto:t.checked});autoIssue='';updateCloudHeader();scheduleAutoSync(300);notify(t.checked?'Sincronización automática activada.':'Sincronización automática pausada.')};t.disabled=cloudBusy;
 }
-function refreshCloud(){updateCloudHeader();if(dialog.open&&dialog.querySelector('#cloud-panel'))showCloud();if(typeof page!=='undefined'&&page==='docs')render()}
+function refreshCloud(){if(profileGateOpen)renderProfileGate();updateCloudHeader();if(dialog.open&&dialog.querySelector('#cloud-panel'))showCloud();if(typeof page!=='undefined'&&page==='docs')render()}
 function acceptKey(){const k=dialog.querySelector('#cloud-picker-key');if(k)cloudPickerKey=k.value.trim()}
 function cloudStart(message){if(cloudBusy)return false;acceptKey();cloudBusy=true;cloudMessage=message;refreshCloud();return true}
 function cloudEnd(message){cloudBusy=false;cloudMessage=message;refreshCloud();notify(message);scheduleAutoSync(900);if(typeof maybeReloadUpdate==='function')maybeReloadUpdate()}
-function googleAuthOptions(change=false){
- const hint=change?'':cloudPrefs.accountEmail;
+function googleAuthOptions(change=false,requestedProfile=activeProfile||pendingProfile){
+ const hint=change?'':profileHint(requestedProfile);
  return hint?{prompt:'',login_hint:hint}:{prompt:'select_account',login_hint:''};
 }
 let authSequence=0;
-function signInGoogle(change=false,fromHeader=false){
- if(!navigator.onLine){notify('No hay internet. Tus cambios siguen guardados en la tablet.');return}
+function signInGoogle(change=false,fromHeader=false,requestedProfile=activeProfile||pendingProfile){
+ if(!navigator.onLine){const msg='No hay internet. Tus cambios siguen guardados en la tablet.';notify(msg);profileAuthFailed(msg,requestedProfile);return}
  if(!cloudStart('Solicitando autorización a Google…'))return;
- const api=window.google?.accounts?.oauth2,attempt=++authSequence,options=googleAuthOptions(change),expected=options.login_hint,previous=cloudSession;
+ const api=window.google?.accounts?.oauth2,attempt=++authSequence,options=googleAuthOptions(change,requestedProfile),expected=options.login_hint,previous=cloudSession,previousHint=profileHint(requestedProfile);
  const finishError=(message)=>{
   if(attempt!==authSequence)return;
   authSequence++;
   cloudSession=previous;
   cloudEnd(message);
+  profileAuthFailed(message,requestedProfile);
   if(fromHeader&&!dialog.open)showCloud();
  };
  if(!api){finishError('Google Identity no está disponible. Recarga la app con conexión a internet.');return}
@@ -96,26 +97,27 @@ function signInGoogle(change=false,fromHeader=false){
     const email=normalizeAccount(profile.email);
     if(!email||profile.email_verified!==true)throw Error('No se pudo verificar la cuenta de Google.');
     if(expected&&email!==expected)throw Error('Google seleccionó una cuenta distinta de la recordada. Pulsa Cambiar cuenta si quieres autorizarla.');
-    if(change&&cloudPrefs.accountEmail&&email!==cloudPrefs.accountEmail&&cloudPrefs.sheetId&&!confirm('¿Conectar una cuenta distinta? Se conservará la hoja ya vinculada y solo funcionará si la cuenta nueva tiene permiso. No se eliminarán los datos de esta tablet.')){finishError('Cambio de cuenta cancelado.');return}
+    if(change&&previousHint&&email!==previousHint&&cloudPrefs.sheetId&&!confirm('¿Conectar una cuenta distinta? Se conservará la hoja ya vinculada y solo funcionará si la cuenta nueva tiene permiso. No se eliminarán los datos de esta tablet.')){finishError('Cambio de cuenta cancelado.');return}
     const expires=Date.now()+Math.max(0,Number(response.expires_in||3600)-60)*1000;
     if(!Number.isFinite(expires)||expires<=Date.now())throw Error('Google devolvió una autorización vencida. Intenta otra vez.');
     authSequence++;
     cloudSession={token:response.access_token,email,expires};
     rememberCloud({accountEmail:email});
+    profileAuthSucceeded(requestedProfile,email);
     autoIssue='';autoRetryAt=0;
     cloudEnd(cloudPrefs.sheetId?'Google conectado. Se reanudará la copia automática.':'Google conectado. Pulsa Preparar respaldo automático.');
     if(fromHeader&&!cloudPrefs.sheetId&&!dialog.open)showCloud();
    }catch(e){finishError(e.message||'No se pudo verificar Google.')}
   },error_callback:()=>finishError('No se pudo abrir o se cerró la autorización. Intenta de nuevo o pulsa Cambiar cuenta.')});
-  // Like the finance app, reuse the verified email and do not force Google's account chooser.
-  // This is intentionally called from an explicit button press; never auto-open Google on load.
+  // Called directly by a profile tap (or an explicit reconnect), preserving the user gesture.
+  // No background authorization popup and no stored access/refresh token.
   client.requestAccessToken(options);
  }catch(e){finishError('No se pudo iniciar Google. Verifica la configuración del cliente OAuth.')}
 }
 function disconnectGoogle(){cloudSession=null;cloudPickerKey='';autoIssue='';cloudEnd('Google desconectado. La cuenta queda recordada y tus datos locales se conservaron.')}
 function forgetGoogleAccount(){
  if(!confirm('¿Olvidar la cuenta recordada en esta tablet? Se cerrará la conexión, pero se conservarán la hoja vinculada y los registros locales.'))return;
- cloudSession=null;cloudPickerKey='';autoIssue='';rememberCloud({accountEmail:''});cloudEnd('Cuenta olvidada. La próxima vez podrás elegir nuevamente tu cuenta de Google.');
+ cloudSession=null;cloudPickerKey='';autoIssue='';rememberProfileAccount(activeProfile,'');rememberCloud({accountEmail:''});cloudEnd('Cuenta olvidada. La próxima vez podrás elegir nuevamente tu cuenta de Google.');
 }
 
 function parseSheetID(s){
@@ -267,7 +269,7 @@ function autoStatusText(){
 function markCloudDirty(){syncDirty=true;updateCloudHeader();scheduleAutoSync(1500)}
 function scheduleAutoSync(delay=1500){if(autoTimer)clearTimeout(autoTimer);if(!cloudPrefs.auto||!cloudPrefs.sheetId)return;autoTimer=setTimeout(()=>{autoTimer=null;runAutoSync()},delay)}
 async function runAutoSync(){
- if(!cloudPrefs.auto||!cloudPrefs.sheetId||!cloudConnected()||cloudBusy||autoBlocked||Date.now()<autoRetryAt||!navigator.onLine||document.visibilityState==='hidden'||deviceLocked||dialog.open){updateCloudHeader();return}
+ if(!cloudPrefs.auto||!cloudPrefs.sheetId||!cloudConnected()||cloudBusy||autoBlocked||Date.now()<autoRetryAt||!navigator.onLine||document.visibilityState==='hidden'||deviceLocked||profileGateOpen||dialog.open){updateCloudHeader();return}
  cloudBusy=true;updateCloudHeader();
  try{
   const id=cloudPrefs.sheetId,base=cloudPrefs.revision,baseHash=cloudPrefs.hash,snapshot=JSON.parse(JSON.stringify(state)),hash=await fingerprint(snapshot),h=await readJournal(id);
